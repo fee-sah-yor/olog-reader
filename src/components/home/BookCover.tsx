@@ -115,7 +115,6 @@ export function BookCover({
 
   const cover = (
     <View style={[styles.book3dStage, { width: width + 18, height: height + 28 }]}>
-      <View style={styles.book3dShadow} />
       <Animated.View style={[styles.book3dWrap, animatedStyle]}>
         <View style={[styles.bookPageBlock, { height: height - 8 }]} />
         <View style={[styles.bookSpineBlock, { height: height - 10 }]} />

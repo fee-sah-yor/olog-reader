@@ -32,41 +32,84 @@ function buildPdfHtml({ accent, background, book, ink, secondary }: ReaderHtmlOp
     button { border: 0; border-radius: 8px; padding: 8px 10px; background: ${accent}; color: #fff; font-weight: 700; }
     #viewer { padding: 18px 14px 40px; }
     canvas { display: block; width: 100%; height: auto; margin: 0 auto 18px; background: white; border-radius: 8px; box-shadow: 0 14px 40px rgba(0,0,0,.18); }
-    object { width: 100%; height: 82vh; border: 0; border-radius: 8px; background: white; }
     .message { padding: 28px; line-height: 1.55; }
   </style>
 </head>
 <body>
-  <div id="toolbar"><button onclick="renderPdf()">Render PDF</button><span id="status">${escapeHtml(book.fileName ?? book.title)}</span></div>
-  <div id="viewer">${dataUri ? `<object data="${dataUri}" type="application/pdf"></object>` : '<div class="message">This sample book has no attached PDF yet. Upload a PDF to read it here.</div>'}</div>
-  <script src="https://unpkg.com/pdfjs-dist@6.1.200/build/pdf.min.mjs" type="module"></script>
+  <div id="toolbar"><button onclick="renderPdf()">Reload PDF</button><span id="status">${escapeHtml(book.fileName ?? book.title)}</span></div>
+  <div id="viewer"><div class="message">${dataUri ? 'Loading…' : 'This sample book has no attached PDF yet. Upload a PDF to read it here.'}</div></div>
   <script type="module">
     const dataUri = ${JSON.stringify(dataUri)};
     const status = document.getElementById('status');
     const viewer = document.getElementById('viewer');
+
+    async function loadWorkerAsBlobUrl(workerUrl) {
+      const response = await fetch(workerUrl);
+      const code = await response.text();
+      const blob = new Blob([code], { type: 'text/javascript' });
+      return URL.createObjectURL(blob);
+    }
+
+    function withTimeout(promise, ms, message) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms)),
+      ]);
+    }
+
     window.renderPdf = async function renderPdf() {
-      if (!dataUri) return;
-      try {
-        const pdfjsLib = await import('https://unpkg.com/pdfjs-dist@6.1.200/build/pdf.mjs');
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@6.1.200/build/pdf.worker.mjs';
-        const bytes = Uint8Array.from(atob(dataUri.split(',')[1]), c => c.charCodeAt(0));
-        const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
-        viewer.innerHTML = '';
-        status.textContent = pdf.numPages + ' pages';
-        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-          const page = await pdf.getPage(pageNumber);
-          const viewport = page.getViewport({ scale: 1.35 });
-          const canvas = document.createElement('canvas');
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          viewer.appendChild(canvas);
-          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-          window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'progress', page: pageNumber, progress: Math.round((pageNumber / pdf.numPages) * 100) }));
-        }
-      } catch (error) {
-        status.textContent = 'PDF fallback view';
-      }
+  if (!dataUri) return;
+  viewer.innerHTML = '<div class="message">Loading…</div>';
+
+  const run = async () => {
+    status.textContent = 'Loading pdf.js…';
+    const pdfjsLib = await import('https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.min.mjs');
+
+    status.textContent = 'Loading worker…';
+    const workerBlobUrl = await loadWorkerAsBlobUrl(
+      'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs'
+    );
+
+    status.textContent = 'Starting worker…';
+    const worker = new Worker(workerBlobUrl, { type: 'module' });
+    worker.onerror = (event) => {
+      status.textContent = 'Worker failed';
+      viewer.innerHTML = '<div class="message">Worker error: ' + (event.message || 'unknown') + '</div>';
     };
+    pdfjsLib.GlobalWorkerOptions.workerPort = worker;
+
+    status.textContent = 'Decoding PDF…';
+    const bytes = Uint8Array.from(atob(dataUri.split(',')[1]), c => c.charCodeAt(0));
+
+    status.textContent = 'Opening document…';
+    const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+
+    viewer.innerHTML = '';
+    status.textContent = pdf.numPages + ' pages';
+
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      status.textContent = 'Rendering page ' + pageNumber + '/' + pdf.numPages;
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: 1.35 });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      viewer.appendChild(canvas);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'progress', page: pageNumber, progress: Math.round((pageNumber / pdf.numPages) * 100) }));
+    }
+    status.textContent = pdf.numPages + ' pages';
+  };
+
+  try {
+    await withTimeout(run(), 20000, 'Timed out — stuck at: ' + status.textContent);
+  } catch (error) {
+    status.textContent = 'PDF render failed';
+    viewer.innerHTML = '<div class="message">' + (error && error.message ? error.message : 'Unknown error') + '</div>';
+  }
+};
+
+    renderPdf();
   </script>
 </body>
 </html>`;
