@@ -1,3 +1,4 @@
+import { Asset } from 'expo-asset';
 import * as SystemUI from 'expo-system-ui';
 import * as FileSystem from 'expo-file-system/legacy';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -62,6 +63,7 @@ export function ReaderProvider({ children }: { children: ReactNode }) {
   const [themePreference, setThemePreference] = useState<ThemePreference>('system');
   const [accent, setAccent] = useState<string>(accentOptions[0]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sampleItems, setSampleItems] = useState<LibraryItem[]>(libraryItems);
   const [uploads, setUploads] = useState<LibraryItem[]>([]);
 
   const resolvedTheme =
@@ -73,7 +75,48 @@ export function ReaderProvider({ children }: { children: ReactNode }) {
     SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
   }, [colors.background]);
 
-  const library = useMemo(() => [...uploads, ...libraryItems], [uploads]);
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadBundledBooks() {
+      const resolvedItems = await Promise.all(
+        libraryItems.map(async (book) => {
+          if (!book.fileAsset || book.base64) {
+            return book;
+          }
+
+          try {
+            const asset = Asset.fromModule(book.fileAsset);
+            await asset.downloadAsync();
+            const uri = asset.localUri ?? asset.uri;
+            const base64 = await FileSystem.readAsStringAsync(uri, {
+              encoding: FileSystem.EncodingType.Base64,
+            });
+
+            return {
+              ...book,
+              base64,
+              uri,
+            };
+          } catch {
+            return book;
+          }
+        })
+      );
+
+      if (isMounted) {
+        setSampleItems(resolvedItems);
+      }
+    }
+
+    loadBundledBooks();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const library = useMemo(() => [...uploads, ...sampleItems], [sampleItems, uploads]);
 
   const addDocuments = async (documents: PickedDocument[]) => {
     const mappedDocuments = await Promise.all(
@@ -118,13 +161,26 @@ export function ReaderProvider({ children }: { children: ReactNode }) {
   const getBook = (id: string) => library.find((book) => book.id === id);
 
   const updateBookProgress = (id: string, progress: number, lastOpenedPage?: number) => {
+    const nextProgress = Math.max(0, Math.min(100, Math.round(progress)));
+
     setUploads((currentUploads) =>
       currentUploads.map((book) =>
         book.id === id
           ? {
               ...book,
               lastOpenedPage,
-              progress: Math.max(0, Math.min(100, Math.round(progress))),
+              progress: nextProgress,
+            }
+          : book
+      )
+    );
+    setSampleItems((currentSamples) =>
+      currentSamples.map((book) =>
+        book.id === id
+          ? {
+              ...book,
+              lastOpenedPage,
+              progress: nextProgress,
             }
           : book
       )

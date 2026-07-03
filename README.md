@@ -1,56 +1,57 @@
-# Welcome to your Expo app 👋
+# Olog Reader
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Olog Reader is an Expo SDK 57 prototype for a Stripe Press-inspired library experience for ologreader.com. It includes a warm editorial library UI, Discover shelves, 3D book cards, profile appearance settings, PDF/EPUB upload, and a WebView reader route.
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run
 
 ```bash
-npm run reset-project
+pnpm install
+pnpm start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Useful commands:
 
-### Other setup steps
+```bash
+pnpm ios
+pnpm android
+pnpm web
+pnpm exec tsc --noEmit
+pnpm test
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+This project uses Expo Router file-based routing and Expo SDK 57 APIs. Before changing Expo-specific code, check the versioned docs: https://docs.expo.dev/versions/v57.0.0/
 
-## Learn more
+## Files To Look At
 
-To learn more about developing your project with Expo, look at the following resources:
+- `src/app/_layout.tsx` - root stack and `ReaderProvider`.
+- `src/app/(tabs)/_layout.tsx` - native Library/Discover tabs.
+- `src/app/(tabs)/library.tsx` and `src/app/(tabs)/discover.tsx` - tab route entry files.
+- `src/app/profile.tsx` - profile and appearance route.
+- `src/app/reader/[id].tsx` - dynamic reader route.
+- `src/providers/ReaderProvider.tsx` - in-memory theme, search, uploads, sample books, and progress state.
+- `src/screens/home/` - Library, Discover, Profile, Reader screens plus shared data/types/styles.
+- `src/components/home/` - reusable header, avatar, upload, search, grid, shelf, and 3D cover components.
+- `src/utils/bookAssets.ts` and `src/utils/readerHtml.ts` - cover extraction and reader HTML generation.
+- `assets/images/book-covers/`, `assets/images/discover-covers/`, `assets/books/` - bundled visual and book assets.
+- `src/components/home/__tests__/` - component tests.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## App Behavior
 
-## Join the community
+- Library and Discover are real Expo Router native tabs.
+- Avatar opens `/profile`, where the user can switch theme mode and accent color.
+- Search filters the current library/discover content through provider state.
+- Plus button opens the system document picker for PDF and EPUB uploads.
+- Uploaded books are kept in memory and appear at the top of Library.
+- Tapping a book opens `/reader/[id]`; readable PDF/EPUB items render in a WebView, unsupported items show a fallback.
 
-Join our community of developers creating universal apps.
+## Tests
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Tests are configured with `jest-expo` and `@testing-library/react-native`, following Expo's unit testing guide: https://docs.expo.dev/develop/unit-testing/
+
+Run:
+
+```bash
+pnpm test
+```
+
+The current component tests cover search text updates, PDF/EPUB picker wiring, library grid navigation/empty state, and the Discover shelf horizontal scroll props.

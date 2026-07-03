@@ -8,6 +8,8 @@ import productSyncCover from '../../../assets/images/book-covers/product-sync-re
 import researchNotesCover from '../../../assets/images/book-covers/research-notes-q3.png';
 import slidesAccessibilityCover from '../../../assets/images/book-covers/slides-accessibility.png';
 import weeklyStrategyCover from '../../../assets/images/book-covers/weekly-strategy-memo.png';
+import anOfferPdf from '../../../assets/books/an-offer-from-a-gentleman.pdf';
+import anOfferCover from '../../../assets/images/book-covers/an-offer-from-a-gentleman.png';
 import accessibleReadingCover from '../../../assets/images/discover-covers/accessible-reading-guide.png';
 import learningAudioCover from '../../../assets/images/discover-covers/learning-with-audio.png';
 import listeningFocusCover from '../../../assets/images/discover-covers/listening-for-focus.png';
@@ -20,6 +22,17 @@ import slidesSummariesCover from '../../../assets/images/discover-covers/slides-
 import studyNotesCover from '../../../assets/images/discover-covers/study-notes-that-stick.png';
 
 export const libraryItems: LibraryItem[] = [
+  {
+    id: 'an-offer-from-a-gentleman',
+    title: 'An Offer from a Gentleman',
+    kind: 'pdf',
+    progress: 0,
+    readerType: 'pdf',
+    source: 'sample',
+    fileName: 'An Offer from a Gentleman.pdf',
+    fileAsset: anOfferPdf,
+    coverAsset: anOfferCover,
+  },
   { id: 'research-notes-q3', title: 'Research notes Q3', kind: 'notes', progress: 68, readerType: 'unsupported', source: 'sample', coverAsset: researchNotesCover },
   { id: 'product-sync-recap', title: 'Product sync recap', kind: 'audio', progress: 12, readerType: 'unsupported', source: 'sample', coverAsset: productSyncCover },
   { id: 'neural-reading-paper', title: 'Neural reading paper', kind: 'pdf', progress: 44, readerType: 'pdf', source: 'sample', coverAsset: neuralReadingCover },

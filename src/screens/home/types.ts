@@ -7,6 +7,7 @@ export type LibraryItem = {
   coverAsset?: ImageSourcePropType;
   coverUri?: string;
   fileName?: string;
+  fileAsset?: number;
   id: string;
   lastOpenedPage?: number;
   title: string;
