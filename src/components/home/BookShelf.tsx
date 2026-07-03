@@ -37,6 +37,7 @@ export function BookShelf({ title, items }: BookShelfProps) {
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
+        testID="book-shelf-scroll"
         contentContainerStyle={styles.shelfContent}
       >
         {items.map((item, index) => (
