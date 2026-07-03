@@ -96,8 +96,32 @@ function buildPdfHtml({ accent, background, book, ink, secondary }: ReaderHtmlOp
       canvas.height = viewport.height;
       viewer.appendChild(canvas);
       await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-      window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'progress', page: pageNumber, progress: Math.round((pageNumber / pdf.numPages) * 100) }));
     }
+      // Notify React Native that the book has just been opened
+window.ReactNativeWebView?.postMessage(
+  JSON.stringify({
+    type: 'progress',
+    page: 1,
+    progress: 0,
+  })
+);
+
+// Track reading progress while scrolling
+window.addEventListener('scroll', () => {
+  const maxScroll =
+    document.documentElement.scrollHeight - window.innerHeight;
+
+  const progress = Math.round(
+    (window.scrollY / Math.max(maxScroll, 1)) * 100
+  );
+
+  window.ReactNativeWebView?.postMessage(
+    JSON.stringify({
+      type: 'progress',
+      progress,
+    })
+  );
+});
     status.textContent = pdf.numPages + ' pages';
   };
 
@@ -138,7 +162,7 @@ function buildEpubHtml({ accent, background, book, epubBody, ink, secondary }: R
   <script>
     window.addEventListener('scroll', () => {
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const progress = Math.round((window.scrollY / max) * 100);
+      progress = Math.round((currentVisiblePage / pdf.numPages) * 100);
       window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'progress', progress, page: progress }));
     });
   </script>
